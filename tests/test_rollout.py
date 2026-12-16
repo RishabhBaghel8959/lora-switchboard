@@ -325,11 +325,19 @@ async def test_gc_dry_run_does_not_unload_adapters(stack: Stack, smoke_spec: Smo
 
     adapters_before = sorted(stack.fake.adapters)
 
-    result = await stack.service.gc("support-bot", keep=2, dry_run=True)
+    dry_result = await stack.service.gc("support-bot", keep=2, dry_run=True)
 
-    assert sorted(result.kept) == ["support-bot@v3", "support-bot@v4"]
-    assert sorted(result.unloaded) == ["support-bot@v1", "support-bot@v2"]
+    assert dry_result.dry_run is True
+    assert sorted(dry_result.kept) == ["support-bot@v3", "support-bot@v4"]
+    assert sorted(dry_result.unloaded) == ["support-bot@v1", "support-bot@v2"]
     assert sorted(stack.fake.adapters) == adapters_before
+
+    real_result = await stack.service.gc("support-bot", keep=2)
+
+    assert real_result.dry_run is False
+    assert sorted(real_result.kept) == sorted(dry_result.kept)
+    assert sorted(real_result.unloaded) == sorted(dry_result.unloaded)
+    assert sorted(stack.fake.adapters) == ["support-bot@v3", "support-bot@v4"]
 
 
 async def test_auto_gc_after_promote_respects_drain(tmp_path: Path, fake_app, smoke_spec) -> None:  # type: ignore[no-untyped-def]
